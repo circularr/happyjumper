@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Jumper - Wheel Selection Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #87CEEB 0%, #98FB98 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: filter 0.3s ease;
+        }
+        .game-container.blurred {
+            filter: blur(3px);
+        }
+        .character {
+            width: 200px;
+            height: 300px;
+            background: #FFE4B5;
+            border-radius: 50px;
+            position: relative;
+            border: 3px solid #8B4513;
+            transition: all 0.5s ease;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+        }
+        /* Clothing overlay */
+        .clothing-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50px;
+            transition: all 0.5s ease;
+            pointer-events: none;
+        }
+        /* Tight clothing - smaller than character */
+        .character.tight .clothing-overlay {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E53);
+            width: 85%;
+            height: 90%;
+            top: 5%;
+            left: 7.5%;
+            border: 4px solid #DC143C;
+            box-shadow: inset 0 0 20px rgba(220, 20, 60, 0.5);
+        }
+        .character.very-tight .clothing-overlay {
+            background: linear-gradient(135deg, #FF4444, #FF6666);
+            width: 75%;
+            height: 80%;
+            top: 10%;
+            left: 12.5%;
+            border: 5px solid #B22222;
+            box-shadow: inset 0 0 30px rgba(178, 34, 34, 0.7);
+            animation: squeeze 1s infinite;
+        }
+        @keyframes squeeze {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.95); }
+        }
+        .character.tight,
+        .character.very-tight {
+            background: #FFB6C1;
+        }
+        .character.tight {
+            animation: shake 2s infinite;
+        }
+        .character.very-tight {
+            animation: shake 0.5s infinite;
+        }
+        /* Loose clothing - larger than character */
+        .character.loose .clothing-overlay {
+            background: linear-gradient(135deg, #4ECDC4, #45B7D1);
+            width: 120%;
+            height: 110%;
+            top: -5%;
+            left: -10%;
+            border: 3px solid #32CD32;
+            box-shadow: 0 0 15px rgba(78, 205, 196, 0.4);
+        }
+        .character.very-loose .clothing-overlay {
+            background: linear-gradient(135deg, #45B7D1, #96CEB4);
+            width: 140%;
+            height: 125%;
+            top: -12.5%;
+            left: -20%;
+            border: 3px solid #228B22;
+            box-shadow: 0 0 25px rgba(150, 206, 180, 0.6);
+            animation: flow 3s infinite;
+        }
+        @keyframes flow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        .character.loose,
+        .character.very-loose {
+            background: #98FB98;
+        }
+        /* Normal clothing - perfect fit */
+        .character.normal .clothing-overlay {
+            background: linear-gradient(135deg, #FFE66D, #FFA726);
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            border: 3px solid #FF9800;
+            box-shadow: 0 0 10px rgba(255, 152, 0, 0.3);
+        }
+        .face {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 100px;
+        }
+        .eyes {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 0 20px;
+        }
+        .eye {
+            width: 20px;
+            height: 20px;
+            background: #000;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .eye.sleepy {
+            height: 8px;
+            border-radius: 50% 50% 0 0;
+            transform: translateY(6px);
+        }
+        .eye.wide {
+            width: 25px;
+            height: 25px;
+            transform: translateY(-2px);
+        }
+        .eye.sparkle {
+            background: radial-gradient(circle, #000 40%, #FFF 45%, #FFF 50%, #000 55%);
+            animation: sparkle 1s infinite;
+        }
+        .eye.sick {
+            background: #FF6B6B;
+            animation: dizzy 2s infinite;
+        }
+        .eye.x-eyes {
+            background: none;
+        }
+        .eye.x-eyes::before,
+        .eye.x-eyes::after {
+            content: '';
+            position: absolute;
+            width: 3px;
+            height: 20px;
+            background: #000;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .eye.x-eyes::before {
+            transform: translateX(-50%) rotate(45deg);
+        }
+        .eye.x-eyes::after {
+            transform: translateX(-50%) rotate(-45deg);
+        }
+        @keyframes sparkle {
+            0%, 100% { transform: scale(1) translateY(-2px); }
+            50% { transform: scale(1.3) translateY(-4px); }
+        }
+        @keyframes dizzy {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(5deg); }
+            50% { transform: rotate(0deg); }
+            75% { transform: rotate(-5deg); }
+            100% { transform: rotate(0deg); }
+        }
+        .mouth {
+            width: 60px;
+            height: 30px;
+            border: 3px solid #000;
+            border-top: none;
+            border-radius: 0 0 30px 30px;
+            margin: 0 auto;
+            transition: all 0.5s ease;
+            position: relative;
+        }
+        /* Happy expressions */
+        .mouth.ecstatic {
+            width: 85px;
+            height: 45px;
+            border: 5px solid #000;
+            border-top: none;
+            border-radius: 0 0 42px 42px;
+            animation: giggle 0.8s infinite;
+            background: linear-gradient(to bottom, transparent 60%, #FFB6C1 60%);
+        }
+        .mouth.very-happy {
+            width: 75px;
+            height: 38px;
+            border: 4px solid #000;
+            border-top: none;
+            border-radius: 0 0 38px 38px;
+        }
+        .mouth.happy {
+            width: 60px;
+            height: 30px;
+            border: 3px solid #000;
+            border-top: none;
+            border-radius: 0 0 30px 30px;
+        }
+        /* Neutral */
+        .mouth.neutral {
+            width: 50px;
+            height: 4px;
+            border: 3px solid #000;
+            border-radius: 2px;
+            background: #000;
+        }
+        /* Sad expressions */
+        .mouth.sad {
+            width: 50px;
+            height: 25px;
+            border: 3px solid #000;
+            border-bottom: none;
+            border-radius: 25px 25px 0 0;
+            transform: translateY(10px);
+        }
+        .mouth.very-sad {
+            width: 65px;
+            height: 32px;
+            border: 4px solid #000;
+            border-bottom: none;
+            border-radius: 32px 32px 0 0;
+            transform: translateY(15px);
+        }
+        /* Sick expressions */
+        .mouth.sick {
+            width: 45px;
+            height: 20px;
+            border: 3px solid #00AA00;
+            border-bottom: none;
+            border-radius: 20px 20px 0 0;
+            transform: translateY(12px);
+            background: #90EE90;
+            animation: queasy 1.5s infinite;
+        }
+        .mouth.very-sick {
+            width: 25px;
+            height: 25px;
+            border: 4px solid #00AA00;
+            border-radius: 50%;
+            background: #90EE90;
+            transform: translateY(8px);
+            animation: nauseous 1s infinite;
+        }
+        /* Sick animations */
+        @keyframes queasy {
+            0%, 100% { transform: translateY(12px) scale(1); }
+            50% { transform: translateY(14px) scale(0.9); }
+        }
+        @keyframes nauseous {
+            0%, 100% { transform: translateY(8px) rotate(0deg); }
+            25% { transform: translateY(6px) rotate(-2deg); }
+            75% { transform: translateY(10px) rotate(2deg); }
+        }
+        @keyframes giggle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .controls {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+        .control-btn {
+            padding: 15px 25px;
+            font-size: 18px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            font-weight: bold;
+        }
+        .clothing-btn {
+            background: linear-gradient(135deg, #FF6B6B, #4ECDC4);
+            color: white;
+        }
+        .food-btn {
+            background: linear-gradient(135deg, #45B7D1, #96CEB4);
+            color: white;
+        }
+        .activity-btn {
+            background: linear-gradient(135deg, #9B59B6, #E74C3C);
+            color: white;
+        }
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        .happiness-meter {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+        .happiness-bar {
+            width: 200px;
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .happiness-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FF6B6B 0%, #FFE66D 50%, #4ECDC4 100%);
+            width: 50%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+        .hunger-meter {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+        .hunger-bar {
+            width: 200px;
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .hunger-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ECDC4 0%, #FF6B6B 100%);
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+        .clock {
+            position: fixed;
+            top: 180px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+            font-weight: bold;
+        }
+        /* Wheel Overlay */
+        .wheel-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.3);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .wheel {
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            position: relative;
+            animation: wheelAppear 0.5s ease;
+            cursor: pointer;
+        }
+        @keyframes wheelAppear {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        /* Clothing Wheel */
+        .clothing-wheel {
+            background: conic-gradient(
+                from 0deg,
+                #FF6B6B 0deg 72deg,
+                #FF8E53 72deg 144deg,
+                #FFE66D 144deg 216deg,
+                #4ECDC4 216deg 288deg,
+                #45B7D1 288deg 360deg
+            );
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .clothing-segment {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: 100% 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .clothing-segment:hover {
+            filter: brightness(1.2);
+            transform: scale(1.05);
+            z-index: 10;
+        }
+        .clothing-segment:nth-child(1) { transform: rotate(0deg); }
+        .clothing-segment:nth-child(2) { transform: rotate(72deg); }
+        .clothing-segment:nth-child(3) { transform: rotate(144deg); }
+        .clothing-segment:nth-child(4) { transform: rotate(216deg); }
+        .clothing-segment:nth-child(5) { transform: rotate(288deg); }
+        .segment-content {
+            transform: rotate(-36deg);
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        /* Visual clothing size indicators */
+        .clothing-visual {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 3px;
+        }
+        .shirt-icon {
+            width: 20px;
+            height: 24px;
+            border: 2px solid white;
+            border-radius: 4px 4px 8px 8px;
+            position: relative;
+            background: rgba(255,255,255,0.3);
+            transition: all 0.2s ease;
+        }
+        .shirt-icon::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 6px;
+            border: 2px solid white;
+            border-radius: 6px 6px 0 0;
+            background: rgba(255,255,255,0.3);
+        }
+        /* Size variations */
+        .very-tight .shirt-icon {
+            width: 14px;
+            height: 18px;
+            border-width: 3px;
+            border-color: #FF4444;
+            animation: squeeze-shirt 1s infinite;
+        }
+        .very-tight .shirt-icon::before {
+            width: 8px;
+            height: 4px;
+            border-color: #FF4444;
+        }
+        .tight .shirt-icon {
+            width: 16px;
+            height: 20px;
+            border-color: #FF8E53;
+        }
+        .tight .shirt-icon::before {
+            width: 10px;
+            height: 5px;
+            border-color: #FF8E53;
+        }
+        .normal .shirt-icon {
+            width: 20px;
+            height: 24px;
+            border-color: #FFE66D;
+        }
+        .loose .shirt-icon {
+            width: 24px;
+            height: 28px;
+            border-color: #4ECDC4;
+        }
+        .loose .shirt-icon::before {
+            width: 14px;
+            height: 7px;
+            border-color: #4ECDC4;
+        }
+        .very-loose .shirt-icon {
+            width: 28px;
+            height: 32px;
+            border-color: #45B7D1;
+            animation: flow-shirt 2s infinite;
+        }
+        .very-loose .shirt-icon::before {
+            width: 16px;
+            height: 8px;
+            border-color: #45B7D1;
+        }
+        @keyframes squeeze-shirt {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.9); }
+        }
+        @keyframes flow-shirt {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        /* Food Wheel */
+        .food-wheel {
+            background: conic-gradient(
+                from 0deg,
+                #FF6B6B 0deg 180deg,
+                #4ECDC4 180deg 360deg
+            );
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 0;
+        }
+        .food-quadrant {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .food-quadrant:hover {
+            transform: scale(1.05);
+            filter: brightness(1.2);
+        }
+        .food-item {
+            font-size: 24px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+            background: rgba(255,255,255,0.2);
+        }
+        .food-item:hover {
+            transform: scale(1.3);
+            background: rgba(255,255,255,0.4);
+        }
+        .junk-food { background: rgba(255,107,107,0.8); }
+        .healthy-food { background: rgba(78,205,196,0.8); }
+        /* Activity Wheel */
+        .activity-wheel {
+            background: conic-gradient(
+                from 0deg,
+                #4ECDC4 0deg 120deg,
+                #E74C3C 120deg 240deg,
+                #8B4513 240deg 360deg
+            );
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 0;
+        }
+        .activity-quadrant {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .activity-quadrant:hover {
+            transform: scale(1.05);
+            filter: brightness(1.2);
+        }
+        .activity-item {
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+            background: rgba(255,255,255,0.2);
+            position: relative;
+        }
+        .activity-item:hover {
+            transform: scale(1.3);
+            background: rgba(255,255,255,0.4);
+        }
+        .healthy-activity { background: rgba(78,205,196,0.8); }
+        .lazy-activity { background: rgba(231,76,60,0.8); }
+        .gross-activity { background: rgba(139,69,19,0.8); }
+        .wheel-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+        .status-message {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.95);
+            padding: 15px 25px;
+            border-radius: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            font-size: 16px;
+            font-weight: bold;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        @media (max-width: 768px) {
+            .wheel {
+                width: 300px;
+                height: 300px;
+            }
+           
+            .controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+           
+            .control-btn {
+                padding: 12px 20px;
+                font-size: 16px;
+            }
+        }
+        /* Styles for nose spots */
+        .nose-spots {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 20px;
+            display: flex;
+            justify-content: space-around;
+            z-index: 10;
+        }
+        .nose-spot {
+            width: 8px;
+            height: 8px;
+            background: #FF0000;
+            border-radius: 50%;
+            box-shadow: 0 0 5px rgba(255, 0, 0, 0.5);
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="character" id="character">
+            <div class="clothing-overlay" id="clothingOverlayVisual"></div>
+            <div class="nose-spots" id="noseSpots" style="display: none;">
+                <div class="nose-spot"></div>
+                <div class="nose-spot"></div>
+                <div class="nose-spot"></div>
+            </div>
+            <div class="face">
+                <div class="eyes">
+                    <div class="eye"></div>
+                    <div class="eye"></div>
+                </div>
+                <div class="mouth" id="mouth"></div>
+            </div>
+        </div>
+    </div>
+    <div class="controls">
+        <button class="control-btn clothing-btn" id="clothingBtn">👕 Clothing</button>
+        <button class="control-btn food-btn" id="foodBtn">🍽️ Food</button>
+        <button class="control-btn activity-btn" id="activityBtn">🏃 Activity</button>
+    </div>
+    <div class="happiness-meter">
+        <div>😊 Happiness Level</div>
+        <div class="happiness-bar">
+            <div class="happiness-fill" id="happinessFill"></div>
+        </div>
+        <div id="happinessText">50%</div>
+    </div>
+    <div class="hunger-meter">
+        <div>🍴 Hunger Level</div>
+        <div class="hunger-bar">
+            <div class="hunger-fill" id="hungerFill"></div>
+        </div>
+        <div id="hungerText">0%</div>
+    </div>
+    <div class="clock" id="clock">Time: 00:00</div>
+    <div class="status-message" id="statusMessage">
+        Choose clothing comfort and food to make your character happy! 🌟
+    </div>
+    <!-- Clothing Wheel Overlay -->
+    <div class="wheel-overlay" id="clothingOverlay">
+        <div class="wheel clothing-wheel" id="clothingWheel">
+            <div class="clothing-segment very-tight" data-clothing="very-tight">
+                <div class="segment-content">
+                    <div class="clothing-visual">
+                        <div class="shirt-icon"></div>
+                    </div>
+                    <div>Very Tight<br>😣</div>
+                </div>
+            </div>
+            <div class="clothing-segment tight" data-clothing="tight">
+                <div class="segment-content">
+                    <div class="clothing-visual">
+                        <div class="shirt-icon"></div>
+                    </div>
+                    <div>Tight<br>😐</div>
+                </div>
+            </div>
+            <div class="clothing-segment normal" data-clothing="normal">
+                <div class="segment-content">
+                    <div class="clothing-visual">
+                        <div class="shirt-icon"></div>
+                    </div>
+                    <div>Normal<br>🙂</div>
+                </div>
+            </div>
+            <div class="clothing-segment loose" data-clothing="loose">
+                <div class="segment-content">
+                    <div class="clothing-visual">
+                        <div class="shirt-icon"></div>
+                    </div>
+                    <div>Loose<br>😊</div>
+                </div>
+            </div>
+            <div class="clothing-segment very-loose" data-clothing="very-loose">
+                <div class="segment-content">
+                    <div class="clothing-visual">
+                        <div class="shirt-icon"></div>
+                    </div>
+                    <div>Very Loose<br>😄</div>
+                </div>
+            </div>
+            <div class="wheel-center">👕</div>
+        </div>
+    </div>
+    <!-- Food Wheel Overlay -->
+    <div class="wheel-overlay" id="foodOverlay">
+        <div class="wheel food-wheel" id="foodWheel">
+            <div class="food-quadrant junk-food">
+                <div class="food-item" data-food="junk" data-name="Pizza">🍕</div>
+                <div class="food-item" data-food="junk" data-name="Burger">🍔</div>
+                <div class="food-item" data-food="junk" data-name="Ice Cream">🍦</div>
+                <div class="food-item" data-food="junk" data-name="Cake">🎂</div>
+                <div class="food-item" data-food="junk" data-name="Fries">🍟</div>
+                <div class="food-item" data-food="junk" data-name="Soda">🥤</div>
+            </div>
+            <div class="food-quadrant junk-food">
+                <div class="food-item" data-food="junk" data-name="Donut">🍩</div>
+                <div class="food-item" data-food="junk" data-name="Candy">🍭</div>
+                <div class="food-item" data-food="junk" data-name="Chips">🍿</div>
+                <div class="food-item" data-food="junk" data-name="Cookie">🍪</div>
+            </div>
+            <div class="food-quadrant healthy-food">
+                <div class="food-item" data-food="healthy" data-name="Apple">🍎</div>
+                <div class="food-item" data-food="healthy" data-name="Carrot">🥕</div>
+                <div class="food-item" data-food="healthy" data-name="Broccoli">🥦</div>
+                <div class="food-item" data-food="healthy" data-name="Salad">🥗</div>
+                <div class="food-item" data-food="healthy" data-name="Orange">🍊</div>
+                <div class="food-item" data-food="healthy" data-name="Lettuce">🥬</div>
+            </div>
+            <div class="food-quadrant healthy-food">
+                <div class="food-item" data-food="healthy" data-name="Banana">🍌</div>
+                <div class="food-item" data-food="healthy" data-name="Grapes">🍇</div>
+                <div class="food-item" data-food="healthy" data-name="Tomato">🍅</div>
+                <div class="food-item" data-food="healthy" data-name="Spinach">🥬</div>
+            </div>
+            <div class="wheel-center">🍽️</div>
+        </div>
+    </div>
+    <!-- Activity Wheel Overlay -->
+    <div class="wheel-overlay" id="activityOverlay">
+        <div class="wheel activity-wheel" id="activityWheel">
+            <div class="activity-quadrant healthy-activity">
+                <div class="activity-item" data-activity="healthy" data-name="Skateboarding">🛹</div>
+                <div class="activity-item" data-activity="healthy" data-name="Swimming">🏊</div>
+                <div class="activity-item" data-activity="healthy" data-name="Hiking">🥾</div>
+                <div class="activity-item" data-activity="healthy" data-name="Biking">🚴</div>
+                <div class="activity-item" data-activity="healthy" data-name="Running">🏃</div>
+                <div class="activity-item" data-activity="healthy" data-name="Soccer">⚽</div>
+            </div>
+            <div class="activity-quadrant healthy-activity">
+                <div class="activity-item" data-activity="healthy" data-name="Dancing">💃</div>
+                <div class="activity-item" data-activity="healthy" data-name="Basketball">🏀</div>
+                <div class="activity-item" data-activity="healthy" data-name="Yoga">🧘</div>
+                <div class="activity-item" data-activity="healthy" data-name="Tennis">🎾</div>
+            </div>
+            <div class="activity-quadrant lazy-activity">
+                <div class="activity-item" data-activity="lazy" data-name="Xbox Gaming">🎮</div>
+                <div class="activity-item" data-activity="lazy" data-name="Watching TV">📺</div>
+                <div class="activity-item" data-activity="lazy" data-name="Phone Scrolling">📱</div>
+                <div class="activity-item" data-activity="lazy" data-name="Couch Sitting">🛋️</div>
+            </div>
+            <div class="activity-quadrant gross-activity">
+                <div class="activity-item" data-activity="gross" data-name="Picking Nose">👃</div>
+                <div class="activity-item" data-activity="gross" data-name="Not Washing Hands">🦠</div>
+                <div class="activity-item" data-activity="gross" data-name="Eating Dirt">🪨</div>
+                <div class="activity-item" data-activity="gross" data-name="Licking Things">👅</div>
+            </div>
+            <div class="wheel-center">🏃</div>
+        </div>
+    </div>
+    <script>
+        class HappyJumperGame {
+            constructor() {
+                this.happiness = 50;
+                this.hunger = 0;
+                this.gameTime = 0; // in seconds
+                this.lingeringPenalties = { // Persistent penalties from bad choices
+                    food: 0,
+                    activity: 0,
+                    clothing: 0
+                };
+                this.currentClothing = 'normal';
+                this.currentFood = null;
+                this.currentActivity = null;
+                this.junkFoodBoostActive = false;
+                this.lazyActivityBoostActive = false;
+                this.hasNoseSpots = false;
+                this.junkFoodTimer = null;
+                this.lazyActivityTimer = null;
+                this.clothingValues = {
+                    'very-tight': -20,
+                    'tight': -10,
+                    'normal': 0,
+                    'loose': 15,
+                    'very-loose': 25
+                };
+                this.foodValues = {
+                    'junk': { immediate: 30, crash: -20, lingering: -10 }, // Added lingering penalty
+                    'healthy': { immediate: 20, lingering: 5 } // Small positive lingering
+                };
+                this.activityValues = {
+                    'healthy': { immediate: 25, lingering: 5 },
+                    'lazy': { immediate: 20, crash: -25, lingering: -15 },
+                    'gross': { immediate: -30, lingering: -10 }
+                };
+               
+                this.initializeElements();
+                this.bindEvents();
+                this.updateDisplay();
+                this.startGameLoop();
+            }
+            initializeElements() {
+                console.log('Initializing elements...');
+               
+                this.character = document.getElementById('character');
+                this.mouth = document.getElementById('mouth');
+                this.happinessFill = document.getElementById('happinessFill');
+                this.happinessText = document.getElementById('happinessText');
+                this.hungerFill = document.getElementById('hungerFill');
+                this.hungerText = document.getElementById('hungerText');
+                this.clockElement = document.getElementById('clock');
+                this.statusMessage = document.getElementById('statusMessage');
+                this.gameContainer = document.getElementById('gameContainer');
+               
+                this.clothingBtn = document.getElementById('clothingBtn');
+                this.foodBtn = document.getElementById('foodBtn');
+                this.activityBtn = document.getElementById('activityBtn');
+                this.clothingOverlay = document.getElementById('clothingOverlay');
+                this.foodOverlay = document.getElementById('foodOverlay');
+                this.activityOverlay = document.getElementById('activityOverlay');
+                this.noseSpots = document.getElementById('noseSpots');
+               
+                // Check if all elements exist
+                console.log('Elements found:', {
+                    character: !!this.character,
+                    clothingBtn: !!this.clothingBtn,
+                    foodBtn: !!this.foodBtn,
+                    activityBtn: !!this.activityBtn,
+                    clothingOverlay: !!this.clothingOverlay,
+                    foodOverlay: !!this.foodOverlay,
+                    activityOverlay: !!this.activityOverlay
+                });
+            }
+            bindEvents() {
+                // Debug logging
+                console.log('Binding events...');
+                console.log('Clothing button:', this.clothingBtn);
+                console.log('Food button:', this.foodBtn);
+                console.log('Activity button:', this.activityBtn);
+                // Button events
+                this.clothingBtn.addEventListener('click', (e) => {
+                    console.log('Clothing button clicked');
+                    this.openClothingWheel();
+                });
+                this.foodBtn.addEventListener('click', (e) => {
+                    console.log('Food button clicked');
+                    this.openFoodWheel();
+                });
+                this.activityBtn.addEventListener('click', (e) => {
+                    console.log('Activity button clicked');
+                    this.openActivityWheel();
+                });
+               
+                // Double-click for random selection
+                this.clothingBtn.addEventListener('dblclick', () => this.randomClothingSelection());
+                this.foodBtn.addEventListener('dblclick', () => this.randomFoodSelection());
+                this.activityBtn.addEventListener('dblclick', () => this.randomActivitySelection());
+                // Clothing wheel events
+                document.querySelectorAll('.clothing-segment').forEach(segment => {
+                    segment.addEventListener('click', (e) => {
+                        const clothing = e.currentTarget.dataset.clothing;
+                        this.selectClothing(clothing);
+                    });
+                   
+                    segment.addEventListener('mouseenter', (e) => {
+                        const clothing = e.currentTarget.dataset.clothing;
+                        this.showPreview(`Clothing: ${clothing.replace('-', ' ')}`);
+                    });
+                });
+                // Food wheel events
+                document.querySelectorAll('.food-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        const food = e.currentTarget.dataset.food;
+                        const name = e.currentTarget.dataset.name;
+                        this.selectFood(food, name);
+                    });
+                   
+                    item.addEventListener('mouseenter', (e) => {
+                        const name = e.currentTarget.dataset.name;
+                        const food = e.currentTarget.dataset.food;
+                        const effect = food === 'healthy' ? '+20 happiness (steady)' : '+30 happiness (temporary boost, then -20 crash and lingering -10)';
+                        this.showPreview(`${name}: ${effect}`);
+                    });
+                });
+                // Activity wheel events
+                document.querySelectorAll('.activity-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        const activity = e.currentTarget.dataset.activity;
+                        const name = e.currentTarget.dataset.name;
+                        this.selectActivity(activity, name);
+                    });
+                   
+                    item.addEventListener('mouseenter', (e) => {
+                        const name = e.currentTarget.dataset.name;
+                        const activity = e.currentTarget.dataset.activity;
+                        let effect = '';
+                        if (activity === 'healthy') effect = '+25 happiness (sustained energy, +5 lingering)';
+                        else if (activity === 'lazy') effect = '+20 happiness (temporary fun, then -25 crash and -15 lingering)';
+                        else if (activity === 'gross') effect = '-30 happiness (causes sickness & spots, -10 lingering)';
+                        this.showPreview(`${name}: ${effect}`);
+                    });
+                });
+                this.clothingOverlay.addEventListener('click', (e) => {
+                    if (e.target === this.clothingOverlay) {
+                        this.closeWheels();
+                    }
+                });
+               
+                this.foodOverlay.addEventListener('click', (e) => {
+                    if (e.target === this.foodOverlay) {
+                        this.closeWheels();
+                    }
+                });
+                this.activityOverlay.addEventListener('click', (e) => {
+                    if (e.target === this.activityOverlay) {
+                        this.closeWheels();
+                    }
+                });
+                // Keyboard support
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.closeWheels();
+                    }
+                });
+            }
+            startGameLoop() {
+                setInterval(() => {
+                    this.gameTime += 1;
+                    // Increase hunger every 5 seconds
+                    if (this.gameTime % 5 === 0) {
+                        this.hunger = Math.min(100, this.hunger + 10);
+                    }
+                    // Apply hunger penalty
+                    if (this.hunger > 50) {
+                        this.happiness = Math.max(0, this.happiness - (this.hunger / 20));
+                    }
+                    this.updateClock();
+                    this.updateDisplay();
+                }, 1000); // Every second
+            }
+            updateClock() {
+                const minutes = Math.floor(this.gameTime / 60).toString().padStart(2, '0');
+                const seconds = (this.gameTime % 60).toString().padStart(2, '0');
+                this.clockElement.textContent = `Time: ${minutes}:${seconds}`;
+            }
+            openClothingWheel() {
+                console.log('Opening clothing wheel...');
+                this.playSound('wheelOpen');
+                this.gameContainer.classList.add('blurred');
+                this.clothingOverlay.style.display = 'flex';
+               
+                // Add slight spin animation
+                const wheel = document.getElementById('clothingWheel');
+                if (wheel) {
+                    wheel.style.animation = 'none';
+                    wheel.offsetHeight; // Trigger reflow
+                    wheel.style.animation = 'wheelAppear 0.5s ease';
+                }
+            }
+            openFoodWheel() {
+                console.log('Opening food wheel...');
+                this.playSound('wheelOpen');
+                this.gameContainer.classList.add('blurred');
+                this.foodOverlay.style.display = 'flex';
+               
+                // Add slight spin animation
+                const wheel = document.getElementById('foodWheel');
+                if (wheel) {
+                    wheel.style.animation = 'none';
+                    wheel.offsetHeight; // Trigger reflow
+                    wheel.style.animation = 'wheelAppear 0.5s ease';
+                }
+            }
+            openActivityWheel() {
+                console.log('Opening activity wheel...');
+                this.playSound('wheelOpen');
+                this.gameContainer.classList.add('blurred');
+                this.activityOverlay.style.display = 'flex';
+               
+                // Add slight spin animation
+                const wheel = document.getElementById('activityWheel');
+                if (wheel) {
+                    wheel.style.animation = 'none';
+                    wheel.offsetHeight; // Trigger reflow
+                    wheel.style.animation = 'wheelAppear 0.5s ease';
+                }
+            }
+            closeWheels() {
+                this.gameContainer.classList.remove('blurred');
+                this.clothingOverlay.style.display = 'none';
+                this.foodOverlay.style.display = 'none';
+                this.activityOverlay.style.display = 'none';
+                this.statusMessage.textContent = this.getStatusMessage();
+            }
+            selectClothing(clothing) {
+                this.playSound('select');
+                this.currentClothing = clothing;
+               
+                // Update lingering penalty for bad clothing
+                if (['very-tight', 'tight'].includes(clothing)) {
+                    this.lingeringPenalties.clothing = this.clothingValues[clothing] / 2; // Half as lingering
+                } else {
+                    this.lingeringPenalties.clothing = 0;
+                }
+               
+                // Visual feedback
+                const segment = document.querySelector(`[data-clothing="${clothing}"]`);
+                segment.style.animation = 'pulse 0.5s ease';
+               
+                setTimeout(() => {
+                    this.closeWheels();
+                    this.updateCharacter();
+                    this.calculateHappiness();
+                    this.updateDisplay();
+                    this.showMessage(`Clothing changed to ${clothing.replace('-', ' ')}!`);
+                }, 300);
+            }
+            selectFood(foodType, foodName) {
+                this.playSound('select');
+                this.currentFood = foodType;
+               
+                // Reduce hunger on eating
+                this.hunger = Math.max(0, this.hunger - (foodType === 'healthy' ? 50 : 30)); // Healthy satisfies more
+               
+                // Visual feedback
+                const item = document.querySelector(`[data-name="${foodName}"]`);
+                item.style.animation = 'pulse 0.5s ease';
+               
+                setTimeout(() => {
+                    this.closeWheels();
+                   
+                    if (foodType === 'junk') {
+                        this.handleJunkFoodEffect(foodName);
+                    } else {
+                        this.handleHealthyFoodEffect(foodName);
+                    }
+                }, 300);
+            }
+            handleJunkFoodEffect(foodName) {
+                // Clear any existing junk food timer
+                if (this.junkFoodTimer) {
+                    clearTimeout(this.junkFoodTimer);
+                }
+               
+                // Immediate boost
+                this.junkFoodBoostActive = true;
+                this.calculateHappiness();
+                this.updateDisplay();
+                this.showMessage(`Ate ${foodName}! Yummy! 😋 (temporary boost)`, 'boost');
+               
+                // Add visual boost effects
+                this.character.style.animation = 'bounce 0.5s infinite';
+                this.character.style.filter = 'brightness(1.2) saturate(1.3)';
+               
+                // Sugar crash after 3 seconds
+                this.junkFoodTimer = setTimeout(() => {
+                    this.junkFoodBoostActive = false;
+                    // Apply lingering penalty
+                    this.lingeringPenalties.food += this.foodValues.junk.lingering;
+                    this.calculateHappiness();
+                    this.updateDisplay();
+                    this.showMessage(`Sugar crash! 😵 The boost was temporary... (lingering effects)`, 'crash');
+                   
+                    // Remove boost effects
+                    this.character.style.animation = 'bounce 2s infinite';
+                    this.character.style.filter = 'none';
+                }, 3000);
+            }
+            handleHealthyFoodEffect(foodName) {
+                // Apply positive lingering if any negative
+                if (this.lingeringPenalties.food < 0) {
+                    this.lingeringPenalties.food = Math.min(0, this.lingeringPenalties.food + 5);
+                } else {
+                    this.lingeringPenalties.food += this.foodValues.healthy.lingering;
+                }
+                this.calculateHappiness();
+                this.updateDisplay();
+                this.showMessage(`Ate ${foodName}! Healthy and sustained energy! 🌟`, 'healthy');
+               
+                // Gentle glow effect for healthy food
+                this.character.style.filter = 'drop-shadow(0 0 10px rgba(78, 205, 196, 0.5))';
+                setTimeout(() => {
+                    this.character.style.filter = 'none';
+                }, 2000);
+            }
+            randomClothingSelection() {
+                const clothingOptions = Object.keys(this.clothingValues);
+                const randomClothing = clothingOptions[Math.floor(Math.random() * clothingOptions.length)];
+                this.selectClothing(randomClothing);
+            }
+            selectActivity(activityType, activityName) {
+                this.playSound('select');
+                this.currentActivity = activityType;
+               
+                // Visual feedback
+                const item = document.querySelector(`[data-name="${activityName}"]`);
+                item.style.animation = 'pulse 0.5s ease';
+               
+                setTimeout(() => {
+                    this.closeWheels();
+                   
+                    if (activityType === 'healthy') {
+                        this.handleHealthyActivity(activityName);
+                    } else if (activityType === 'lazy') {
+                        this.handleLazyActivity(activityName);
+                    } else if (activityType === 'gross') {
+                        this.handleGrossActivity(activityName);
+                    }
+                }, 300);
+            }
+            handleHealthyActivity(activityName) {
+                // Reduce lingering penalties
+                this.lingeringPenalties.activity = Math.min(0, this.lingeringPenalties.activity + 10);
+                this.calculateHappiness();
+                this.updateDisplay();
+                this.showMessage(`${activityName}! Great exercise! 💪 Sustained energy boost!`, 'healthy');
+               
+                // Energetic glow effect
+                this.character.style.filter = 'drop-shadow(0 0 15px rgba(78, 205, 196, 0.7))';
+                this.character.style.animation = 'bounce 1s infinite';
+                setTimeout(() => {
+                    this.character.style.filter = 'none';
+                    this.character.style.animation = 'bounce 2s infinite';
+                }, 3000);
+            }
+            handleLazyActivity(activityName) {
+                // Clear any existing lazy activity timer
+                if (this.lazyActivityTimer) {
+                    clearTimeout(this.lazyActivityTimer);
+                }
+               
+                // Immediate fun boost
+                this.lazyActivityBoostActive = true;
+                this.calculateHappiness();
+                this.updateDisplay();
+                this.showMessage(`${activityName}! Fun! 😄 (but temporary...)`, 'boost');
+               
+                // Add visual boost effects
+                this.character.style.animation = 'bounce 0.8s infinite';
+                this.character.style.filter = 'brightness(1.1) hue-rotate(45deg)';
+               
+                // Sluggish crash after 4 seconds
+                this.lazyActivityTimer = setTimeout(() => {
+                    this.lazyActivityBoostActive = false;
+                    // Apply lingering penalty
+                    this.lingeringPenalties.activity += this.activityValues.lazy.lingering;
+                    this.calculateHappiness();
+                    this.updateDisplay();
+                    this.showMessage(`Feeling sluggish now... 😴 Need real activity! (lingering effects)`, 'crash');
+                   
+                    // Remove boost effects, add sluggish effects
+                    this.character.style.animation = 'bounce 3s infinite';
+                    this.character.style.filter = 'brightness(0.8) saturate(0.5)';
+                    setTimeout(() => {
+                        this.character.style.filter = 'none';
+                        this.character.style.animation = 'bounce 2s infinite';
+                    }, 3000);
+                }, 4000);
+            }
+            handleGrossActivity(activityName) {
+                // Apply lingering penalty
+                this.lingeringPenalties.activity += this.activityValues.gross.lingering;
+                this.calculateHappiness();
+                this.updateDisplay();
+               
+                // Show nose spots for picking nose
+                if (activityName === 'Picking Nose') {
+                    this.hasNoseSpots = true;
+                    this.noseSpots.style.display = 'flex';
+                    setTimeout(() => {
+                        this.noseSpots.style.display = 'none';
+                        this.hasNoseSpots = false;
+                    }, 5000); // Remove after 5 seconds
+                }
+               
+                this.showMessage(`${activityName}! Eww! 🤢 That's not healthy! (lingering effects)`, 'crash');
+               
+                // Sick effects
+                this.character.style.filter = 'brightness(0.7) sepia(0.3) hue-rotate(60deg)';
+                this.character.style.animation = 'shake 1s infinite';
+                setTimeout(() => {
+                    this.character.style.filter = 'none';
+                    this.character.style.animation = 'bounce 2s infinite';
+                }, 4000);
+            }
+            randomActivitySelection() {
+                const activityOptions = ['healthy', 'lazy', 'gross'];
+                const randomActivity = activityOptions[Math.floor(Math.random() * activityOptions.length)];
+                const activityNames = {
+                    healthy: ['Skateboarding', 'Swimming', 'Hiking', 'Biking', 'Running', 'Soccer'],
+                    lazy: ['Xbox Gaming', 'Watching TV', 'Phone Scrolling', 'Couch Sitting'],
+                    gross: ['Picking Nose', 'Not Washing Hands', 'Eating Dirt', 'Licking Things']
+                };
+                const randomName = activityNames[randomActivity][Math.floor(Math.random() * activityNames[randomActivity].length)];
+                this.selectActivity(randomActivity, randomName);
+            }
+            randomFoodSelection() {
+                const foodOptions = ['healthy', 'junk'];
+                const randomFood = foodOptions[Math.floor(Math.random() * foodOptions.length)];
+                const foodNames = {
+                    healthy: ['Apple', 'Carrot', 'Broccoli', 'Salad', 'Orange', 'Banana'],
+                    junk: ['Pizza', 'Burger', 'Ice Cream', 'Cake', 'Fries', 'Soda']
+                };
+                const randomName = foodNames[randomFood][Math.floor(Math.random() * foodNames[randomFood].length)];
+                this.selectFood(randomFood, randomName);
+            }
+            updateCharacter() {
+                // Remove all clothing classes
+                this.character.className = 'character';
+               
+                // Add current clothing class
+                this.character.classList.add(this.currentClothing);
+               
+                // Update clothing visual overlay
+                const clothingOverlay = document.getElementById('clothingOverlayVisual');
+                clothingOverlay.style.display = 'block';
+            }
+            calculateHappiness() {
+                let newHappiness = 50; // Base happiness
+               
+                // Add clothing effect + lingering
+                newHappiness += this.clothingValues[this.currentClothing] + this.lingeringPenalties.clothing;
+               
+                // Add food effect if food was selected
+                if (this.currentFood) {
+                    if (this.currentFood === 'healthy') {
+                        newHappiness += this.foodValues.healthy.immediate + this.lingeringPenalties.food;
+                    } else if (this.currentFood === 'junk') {
+                        if (this.junkFoodBoostActive) {
+                            newHappiness += this.foodValues.junk.immediate + this.lingeringPenalties.food;
+                        } else {
+                            newHappiness += this.foodValues.junk.crash + this.lingeringPenalties.food;
+                        }
+                    }
+                }
+               
+                // Add activity effect if activity was selected
+                if (this.currentActivity) {
+                    if (this.currentActivity === 'healthy') {
+                        newHappiness += this.activityValues.healthy.immediate + this.lingeringPenalties.activity;
+                    } else if (this.currentActivity === 'lazy') {
+                        if (this.lazyActivityBoostActive) {
+                            newHappiness += this.activityValues.lazy.immediate + this.lingeringPenalties.activity;
+                        } else {
+                            newHappiness += this.activityValues.lazy.crash + this.lingeringPenalties.activity;
+                        }
+                    } else if (this.currentActivity === 'gross') {
+                        newHappiness += this.activityValues.gross.immediate + this.lingeringPenalties.activity;
+                    }
+                }
+               
+                // Clamp between 0 and 100
+                this.happiness = Math.max(0, Math.min(100, newHappiness));
+            }
+            updateDisplay() {
+                // Update happiness bar
+                this.happinessFill.style.width = `${this.happiness}%`;
+                this.happinessText.textContent = `${Math.round(this.happiness)}%`;
+               
+                // Update hunger bar
+                this.hungerFill.style.width = `${this.hunger}%`;
+                this.hungerText.textContent = `${Math.round(this.hunger)}%`;
+               
+                // Update face based on happiness
+                this.updateFacialExpression();
+               
+                // Update status message
+                this.statusMessage.textContent = this.getStatusMessage();
+            }
+            updateFacialExpression() {
+                // Get eyes and mouth elements
+                const eyes = document.querySelectorAll('.eye');
+               
+                // Reset all classes
+                this.mouth.className = 'mouth';
+                eyes.forEach(eye => eye.className = 'eye');
+               
+                // Set expression based on happiness level
+                if (this.happiness >= 90) {
+                    // Ecstatic (90-100) - Huge smile, sparkling eyes
+                    this.mouth.classList.add('ecstatic');
+                    eyes.forEach(eye => eye.classList.add('sparkle'));
+                } else if (this.happiness >= 75) {
+                    // Very happy (75-89) - Big smile, wide eyes
+                    this.mouth.classList.add('very-happy');
+                    eyes.forEach(eye => eye.classList.add('wide'));
+                } else if (this.happiness >= 60) {
+                    // Happy (60-74) - Normal smile
+                    this.mouth.classList.add('happy');
+                } else if (this.happiness >= 40) {
+                    // Neutral (40-59) - Straight line
+                    this.mouth.classList.add('neutral');
+                } else if (this.happiness >= 25) {
+                    // Sad (25-39) - Frown, sleepy eyes
+                    this.mouth.classList.add('sad');
+                    eyes.forEach(eye => eye.classList.add('sleepy'));
+                } else if (this.happiness >= 15) {
+                    // Very sad (15-24) - Big frown, very sleepy eyes
+                    this.mouth.classList.add('very-sad');
+                    eyes.forEach(eye => eye.classList.add('sleepy'));
+                } else if (this.happiness >= 5) {
+                    // Sick (5-14) - Green mouth, dizzy eyes
+                    this.mouth.classList.add('sick');
+                    eyes.forEach(eye => eye.classList.add('sick'));
+                } else {
+                    // Very sick (0-4) - Green circle mouth, X eyes
+                    this.mouth.classList.add('very-sick');
+                    eyes.forEach(eye => eye.classList.add('x-eyes'));
+                }
+            }
+            getStatusMessage() {
+                let message = '';
+                if (this.hunger > 80) {
+                    message += 'I\'m very hungry! 😩 ';
+                } else if (this.hunger > 50) {
+                    message += 'Getting hungry... 🍴 ';
+                }
+                if (this.happiness >= 90) {
+                    return message + "Absolutely ecstatic! ✨🌟✨";
+                } else if (this.happiness >= 75) {
+                    return message + "Super happy! 🌟😄";
+                } else if (this.happiness >= 60) {
+                    return message + "Quite happy! 😊";
+                } else if (this.happiness >= 40) {
+                    return message + "Feeling okay. 😐";
+                } else if (this.happiness >= 25) {
+                    return message + "Could be happier... 😕";
+                } else if (this.happiness >= 15) {
+                    return message + "Very unhappy! 😢💔";
+                } else if (this.happiness >= 5) {
+                    return message + "Feeling sick! 🤢💚";
+                } else {
+                    return message + "Very ill! 🤮☠️ Get help!";
+                }
+            }
+            showPreview(text) {
+                this.statusMessage.textContent = text;
+            }
+            showMessage(message, type = 'normal') {
+                this.statusMessage.textContent = message;
+               
+                // Different colors based on message type
+                switch(type) {
+                    case 'boost':
+                        this.statusMessage.style.background = 'linear-gradient(135deg, #FF6B6B, #FFE66D)';
+                        this.statusMessage.style.color = 'white';
+                        this.statusMessage.style.animation = 'pulse 0.5s infinite';
+                        break;
+                    case 'crash':
+                        this.statusMessage.style.background = 'linear-gradient(135deg, #8B0000, #DC143C)';
+                        this.statusMessage.style.color = 'white';
+                        this.statusMessage.style.animation = 'shake 0.5s infinite';
+                        break;
+                    case 'healthy':
+                        this.statusMessage.style.background = 'linear-gradient(135deg, #4ECDC4, #45B7D1)';
+                        this.statusMessage.style.color = 'white';
+                        this.statusMessage.style.animation = 'none';
+                        break;
+                    default:
+                        this.statusMessage.style.background = 'rgba(78, 205, 196, 0.95)';
+                        this.statusMessage.style.color = 'white';
+                        this.statusMessage.style.animation = 'none';
+                }
+               
+                setTimeout(() => {
+                    this.statusMessage.style.background = 'rgba(255,255,255,0.95)';
+                    this.statusMessage.style.color = 'black';
+                    this.statusMessage.style.animation = 'none';
+                    this.statusMessage.textContent = this.getStatusMessage();
+                }, type === 'boost' ? 3000 : 2000); // Boost message stays longer
+            }
+            playSound(type) {
+                // Create audio context for sound effects
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                   
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                   
+                    gainNode.gain.value = 0.1;
+                   
+                    switch(type) {
+                        case 'wheelOpen':
+                            oscillator.frequency.setValueAtTime(440, audioCtx.currentTime);
+                            oscillator.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.2);
+                            break;
+                        case 'select':
+                            oscillator.frequency.setValueAtTime(660, audioCtx.currentTime);
+                            break;
+                    }
+                   
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + 0.2);
+                } catch (e) {
+                    // Audio not supported, continue silently
+                }
+            }
+        }
+        // Initialize the game when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const game = new HappyJumperGame();
+           
+            // Make game globally accessible for debugging
+            window.game = game;
+        });
+    </script>
+</body>
+</html>
